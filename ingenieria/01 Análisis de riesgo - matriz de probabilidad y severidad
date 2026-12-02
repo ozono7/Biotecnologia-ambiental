@@ -112,33 +112,66 @@ matriz <- expand.grid(probabilidad = 1:5, severidad = 1:5) %>%
     nivel = factor(nivel, levels = c("Bajo", "Medio", "Alto", "Muy alto"))
   )
 
-colores_nivel <- c("Bajo" = "#27ae60", "Medio" = "#f1c40f",
-                   "Alto" = "#e67e22", "Muy alto" = "#c0392b")
+tema_publicacion <- function(base_size = 12) {
+  theme_classic(base_size = base_size) +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2, hjust = 0.5,
+                                color = "#1A1A1A", margin = margin(b = 4)),
+      plot.subtitle = element_text(size = base_size - 1.5, hjust = 0.5,
+                                   color = "#4A4A4A", margin = margin(b = 10)),
+      plot.title.position = "plot",
+      axis.title = element_text(face = "bold", size = base_size, color = "#1A1A1A"),
+      axis.text = element_text(size = base_size - 1.5, color = "#1A1A1A"),
+      axis.line = element_line(color = "#1A1A1A", linewidth = 0.7),
+      axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.6),
+      panel.grid.major = element_line(color = "gray84", linetype = "dotted", linewidth = 0.45),
+      panel.grid.minor = element_blank(),
+      legend.position = "top",
+      legend.title = element_text(face = "bold", size = base_size - 1, color = "#1A1A1A"),
+      legend.text = element_text(size = base_size - 1.5, color = "#1A1A1A"),
+      legend.background = element_blank(),
+      legend.key = element_blank(),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin = margin(12, 18, 12, 12)
+    )
+}
+
+colores_nivel <- c("Bajo" = "#90EE90", "Medio" = "#FFB703",
+                   "Alto" = "#FF6B00", "Muy alto" = "#E63946")
+
+# Agrupar peligros que comparten celda (P, S) para evitar superposición de etiquetas
+peligros_celda <- peligros %>%
+  mutate(id = seq_len(nrow(peligros))) %>%
+  group_by(probabilidad, severidad) %>%
+  summarise(etiqueta = paste(id, collapse = ","), .groups = "drop")
 
 p1 <- ggplot(matriz, aes(x = probabilidad, y = severidad, fill = nivel)) +
-  geom_tile(color = "white", linewidth = 1) +
-  geom_text(aes(label = riesgo), color = "white", fontface = "bold", size = 5) +
-  geom_point(data = peligros, aes(x = probabilidad, y = severidad),
-             shape = 21, size = 5, fill = "white", color = "#2c3e50", stroke = 1.5) +
-  geom_text(data = peligros,
-            aes(x = probabilidad, y = severidad, label = seq_len(nrow(peligros))),
-            color = "#2c3e50", fontface = "bold", size = 3.5) +
+  geom_tile(color = "white", linewidth = 1.1) +
+  geom_text(aes(label = riesgo, color = nivel %in% c("Alto", "Muy alto")),
+            fontface = "bold", size = 4.6, nudge_x = -0.28, nudge_y = 0.28,
+            show.legend = FALSE) +
+  geom_point(data = peligros_celda, aes(x = probabilidad, y = severidad),
+             inherit.aes = FALSE,
+             shape = 21, size = 7, fill = "white", color = "#1A1A1A", stroke = 1.2) +
+  geom_text(data = peligros_celda,
+            aes(x = probabilidad, y = severidad, label = etiqueta),
+            inherit.aes = FALSE,
+            color = "#1A1A1A", fontface = "bold", size = 3.2) +
   scale_fill_manual(values = colores_nivel) +
-  scale_x_continuous(breaks = 1:5) +
-  scale_y_continuous(breaks = 1:5) +
+  scale_color_manual(values = c("FALSE" = "#1A1A1A", "TRUE" = "white")) +
+  scale_x_continuous(breaks = 1:5, expand = expansion(mult = c(0, 0))) +
+  scale_y_continuous(breaks = 1:5, expand = expansion(mult = c(0, 0))) +
   labs(
     title = "Matriz de riesgo 5 x 5: peligros del laboratorio y la planta piloto",
-    subtitle = "Los números en las celdas son el riesgo (probabilidad x severidad); los círculos numerados son los 8 peligros evaluados",
+    subtitle = "Esquina superior: riesgo (P x S); círculos: peligros evaluados (1 a 8)",
     x = "Probabilidad (escala adimensional de 1 a 5)",
     y = "Severidad (escala adimensional de 1 a 5)",
     fill = "Nivel de riesgo"
   ) +
   coord_fixed() +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(size = 13, face = "bold", color = "#2c3e50"),
-    axis.title = element_text(face = "bold", size = 10)
-  )
+  tema_publicacion() +
+  theme(panel.grid.major = element_blank())
 
 # 5. LA LISTA DE PRIORIDADES AL TERMINAR EL RECORRIDO
 # ------------------------------------------------------------------------------
@@ -148,25 +181,22 @@ peligros_ord <- peligros %>% arrange(desc(riesgo))
 peligros_ord$peligro <- factor(peligros_ord$peligro, levels = rev(peligros_ord$peligro))
 
 p2 <- ggplot(peligros_ord, aes(x = peligro, y = riesgo, fill = nivel)) +
-  geom_col(width = 0.6) +
-  geom_text(aes(label = riesgo), hjust = -0.3, fontface = "bold", size = 4) +
-  geom_hline(yintercept = 10, linetype = "dashed", color = "#c0392b", linewidth = 1) +
-  annotate("text", x = 1, y = 10.8, label = "A partir de 10: nivel Alto",
-           hjust = 0, color = "#c0392b", fontface = "bold", size = 3.5) +
+  geom_col(width = 0.62, color = "#1A1A1A", linewidth = 0.55) +
+  geom_text(aes(label = riesgo), hjust = -0.35, fontface = "bold", size = 3.8, color = "#1A1A1A") +
+  geom_hline(yintercept = 10, linetype = "dashed", color = "#9D0208", linewidth = 0.95) +
+  annotate("text", x = 0.7, y = 10.4, label = "A partir de 10: nivel Alto",
+           hjust = 0, color = "#9D0208", fontface = "bold", size = 3.4) +
   scale_fill_manual(values = colores_nivel) +
+  scale_y_continuous(limits = c(0, max(peligros_ord$riesgo) + 3), expand = expansion(mult = c(0, 0))) +
   labs(
     title = "Nivel de riesgo por peligro (riesgo = probabilidad x severidad)",
+    subtitle = bquote("Orden de prioridad de atención (" * italic(n) == .(nrow(peligros)) * " peligros)"),
     x = "Peligro",
     y = "Riesgo (adimensional, de 1 a 25)",
     fill = "Nivel de riesgo"
   ) +
   coord_flip() +
-  ylim(0, max(peligros_ord$riesgo) + 2) +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(size = 13, face = "bold", color = "#2c3e50"),
-    axis.title = element_text(face = "bold", size = 10)
-  )
+  tema_publicacion()
 
 # 6. MIRAMOS LOS DOS MAPAS DEL RECORRIDO
 # ------------------------------------------------------------------------------
@@ -176,8 +206,8 @@ print(p1)
 print(p2)
 
 # 7. EXPORTAR LOS GRÁFICOS ------------------------------------------------
-ggsave("riesgo_matriz.png", plot = p1, width = 10, height = 6, dpi = 300)
-ggsave("riesgo_puntajes.png", plot = p2, width = 10, height = 6, dpi = 300)
+ggsave("riesgo_matriz.png", plot = p1, width = 10, height = 6, dpi = 300, bg = "white")
+ggsave("riesgo_puntajes.png", plot = p2, width = 10, height = 6, dpi = 300, bg = "white")
 
 # 8. INTERPRETACIÓN ---------------------------------------------------------
 # Al terminar el recorrido, los dos gráficos cuentan lo que vimos en

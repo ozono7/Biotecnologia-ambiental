@@ -97,34 +97,60 @@ cat(sprintf("El reactor de mezcla completa es %.2f veces el de flujo tapón.\n",
 
 # 5. VISUALIZACIÓN
 # ------------------------------------------------------------------------------
+tema_publicacion <- function(base_size = 12) {
+  theme_classic(base_size = base_size) +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2, hjust = 0.5,
+                                color = "#1A1A1A", margin = margin(b = 4)),
+      plot.subtitle = element_text(size = base_size - 1.5, hjust = 0.5,
+                                   color = "#4A4A4A", margin = margin(b = 10)),
+      plot.title.position = "plot",
+      axis.title = element_text(face = "bold", size = base_size, color = "#1A1A1A"),
+      axis.text = element_text(size = base_size - 1.5, color = "#1A1A1A"),
+      axis.line = element_line(color = "#1A1A1A", linewidth = 0.7),
+      axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.6),
+      panel.grid.major = element_line(color = "gray84", linetype = "dotted", linewidth = 0.45),
+      panel.grid.minor = element_blank(),
+      strip.background = element_rect(fill = "#F7F5FC", color = "#1A1A1A", linewidth = 0.6),
+      strip.text = element_text(face = "bold", size = base_size - 0.5, color = "#1A1A1A"),
+      legend.position = "none",
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin = margin(12, 16, 12, 12)
+    )
+}
+
 df_volumen <- data.frame(
   Reactor = c("Flujo tapón", "Mezcla completa", "Flujo tapón", "Mezcla completa"),
-  Norma = c("Se = 5 mg/L", "Se = 5 mg/L", "Se = 100 mg/L", "Se = 100 mg/L"),
+  Norma = factor(c("Se = 5 mg/L", "Se = 5 mg/L", "Se = 100 mg/L", "Se = 100 mg/L"),
+                 levels = c("Se = 5 mg/L", "Se = 100 mg/L")),
   Volumen_m3 = c(V_pfr_norma, V_cstr_norma, V_pfr_relaj, V_cstr_relaj)
 )
 
 grafico <- ggplot(df_volumen, aes(x = Reactor, y = Volumen_m3, fill = Reactor)) +
-  geom_bar(stat = "identity", width = 0.6) +
-  geom_text(aes(label = sprintf("%.0f m³", Volumen_m3)), vjust = -0.5, size = 4) +
+  geom_col(width = 0.58, color = "#1A1A1A", linewidth = 0.55) +
+  geom_text(aes(label = sprintf("%.1f m³", Volumen_m3)), vjust = -0.45,
+            size = 3.8, fontface = "bold", color = "#1A1A1A") +
   facet_wrap(~ Norma) +
-  scale_fill_manual(values = c("Flujo tapón" = "#0072B2", "Mezcla completa" = "#D55E00")) +
+  scale_fill_manual(values = c("Flujo tapón" = "#8E7CC3", "Mezcla completa" = "#FF6B00")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.16))) +
   labs(
     title = "Volumen requerido según el tipo de reactor",
-    subtitle = "Caudal de 1,000 m³/d; q = 10/d, K = 20 mg/L, Y = 0.5",
+    subtitle = expression(paste(
+      "Caudal de 1,000 ", m^3, "/d; ",
+      italic(q) == 10, " ", d^-1, ", ",
+      italic(K) == 20, " mg/L, ",
+      italic(Y) == 0.5
+    )),
     x = "Tipo de reactor",
-    y = "Volumen requerido (m³)"
+    y = expression(bold("Volumen requerido (m"^3 * ")"))
   ) +
-  theme_bw(base_size = 14) +
-  theme(
-    legend.position = "none",
-    strip.background = element_rect(fill = "gray90"),
-    strip.text = element_text(face = "bold", size = 12)
-  )
+  tema_publicacion()
 
 print(grafico)
 
 # 6. EXPORTAR EL GRÁFICO ---------------------------------------------------
-ggsave("reactores_volumenes.png", plot = grafico, width = 10, height = 6, dpi = 300)
+ggsave("reactores_volumenes.png", plot = grafico, width = 10, height = 6, dpi = 300, bg = "white")
 
 # 7. INTERPRETACIÓN ---------------------------------------------------------
 # El gráfico compara el volumen requerido por cada reactor para el mismo

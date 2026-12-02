@@ -124,52 +124,77 @@ conteo <- data.frame(
 
 # 4. GRÁFICA 1: pH DE LOS RESIDUOS ACUOSOS FRENTE A LOS LÍMITES CRETIB
 # ------------------------------------------------------------------------------
+tema_publicacion <- function(base_size = 12) {
+  theme_classic(base_size = base_size) +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2, hjust = 0.5,
+                                color = "#1A1A1A", margin = margin(b = 4)),
+      plot.subtitle = element_text(size = base_size - 1.5, hjust = 0.5,
+                                   color = "#4A4A4A", margin = margin(b = 10)),
+      plot.title.position = "plot",
+      axis.title = element_text(face = "bold", size = base_size, color = "#1A1A1A"),
+      axis.text = element_text(size = base_size - 1.5, color = "#1A1A1A"),
+      axis.line = element_line(color = "#1A1A1A", linewidth = 0.7),
+      axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.6),
+      panel.grid.major = element_line(color = "gray84", linetype = "dotted", linewidth = 0.45),
+      panel.grid.minor = element_blank(),
+      legend.position = "top",
+      legend.title = element_text(face = "bold", size = base_size - 1, color = "#1A1A1A"),
+      legend.text = element_text(size = base_size - 1.5, color = "#1A1A1A"),
+      legend.background = element_blank(),
+      legend.key = element_blank(),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin = margin(12, 18, 12, 12)
+    )
+}
+
 df_ph <- residuos %>% filter(!is.na(ph))
 
 p1 <- ggplot(df_ph, aes(x = reorder(residuo, ph), y = ph, fill = corrosivo)) +
-  geom_col(width = 0.6) +
-  geom_hline(yintercept = limite_ph_acido, linetype = "dashed", color = "#c0392b", linewidth = 1) +
-  geom_hline(yintercept = limite_ph_basico, linetype = "dashed", color = "#c0392b", linewidth = 1) +
-  annotate("text", x = 1, y = limite_ph_acido + 0.8, label = "Límite ácido: pH 2.0",
-           hjust = 0, color = "#c0392b", fontface = "bold", size = 3.5) +
-  annotate("text", x = 1, y = limite_ph_basico + 0.8, label = "Límite básico: pH 12.5",
-           hjust = 0, color = "#c0392b", fontface = "bold", size = 3.5) +
-  scale_fill_manual(values = c("FALSE" = "#27ae60", "TRUE" = "#c0392b"),
-                    labels = c("No corrosivo", "Corrosivo")) +
+  geom_col(width = 0.6, color = "#1A1A1A", linewidth = 0.55) +
+  geom_hline(yintercept = limite_ph_acido, linetype = "dashed", color = "#9D0208", linewidth = 0.95) +
+  geom_hline(yintercept = limite_ph_basico, linetype = "dashed", color = "#9D0208", linewidth = 0.95) +
+  geom_text(aes(label = sprintf("%.1f", ph)), hjust = -0.2,
+            fontface = "bold", size = 3.6, color = "#1A1A1A") +
+  annotate("text", x = 0.65, y = limite_ph_acido + 0.35, label = "Límite ácido: pH 2.0",
+           hjust = 0, color = "#9D0208", fontface = "bold", size = 3.4) +
+  annotate("text", x = 0.65, y = limite_ph_basico - 0.35, label = "Límite básico: pH 12.5",
+           hjust = 1, color = "#9D0208", fontface = "bold", size = 3.4) +
+  scale_fill_manual(values = c("FALSE" = "#90EE90", "TRUE" = "#E63946"),
+                    labels = c("FALSE" = "No corrosivo", "TRUE" = "Corrosivo")) +
+  scale_y_continuous(limits = c(0, 15), expand = expansion(mult = c(0, 0))) +
   labs(
     title = "pH de los residuos acuosos y límites CRETIB (NOM-052-SEMARNAT-2005)",
+    subtitle = expression(paste("Criterio de corrosividad: pH " <= 2.0, " o pH " >= 12.5)),
     x = "Residuo",
     y = "pH (adimensional)",
     fill = "Clasificación"
   ) +
   coord_flip() +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(size = 13, face = "bold", color = "#2c3e50"),
-    axis.title = element_text(face = "bold", size = 10)
-  )
+  tema_publicacion()
 
 # 5. GRÁFICA 2: NÚMERO DE RESIDUOS POR CRITERIO CRETIB
 # ------------------------------------------------------------------------------
 p2 <- ggplot(conteo, aes(x = reorder(criterio, n), y = n, fill = criterio)) +
-  geom_col(width = 0.6, show.legend = FALSE) +
-  geom_text(aes(label = n), hjust = -0.3, fontface = "bold", size = 4) +
-  scale_fill_manual(values = c("C - Corrosivo" = "#c0392b", "R - Reactivo" = "#e67e22",
-                               "E - Explosivo" = "#8e44ad", "T - Tóxico ambiental" = "#2980b9",
-                               "I - Inflamable" = "#d35400", "B - Biológico-infeccioso" = "#16a085",
-                               "No peligroso por CRETIB" = "#27ae60")) +
+  geom_col(width = 0.62, color = "#1A1A1A", linewidth = 0.55, show.legend = FALSE) +
+  geom_text(aes(label = n), hjust = -0.35, fontface = "bold", size = 3.8, color = "#1A1A1A") +
+  scale_fill_manual(values = c("C - Corrosivo" = "#E63946",
+                               "R - Reactivo" = "#FFB703",
+                               "E - Explosivo" = "#9D0208",
+                               "T - Tóxico ambiental" = "#8E7CC3",
+                               "I - Inflamable" = "#FF6B00",
+                               "B - Biológico-infeccioso" = "#FF1493",
+                               "No peligroso por CRETIB" = "#90EE90")) +
+  scale_y_continuous(limits = c(0, max(conteo$n) + 0.6), expand = expansion(mult = c(0, 0))) +
   labs(
     title = "Residuos clasificados por criterio CRETIB",
+    subtitle = bquote("Inventario evaluado con la NOM-052-SEMARNAT-2005 (" * italic(n) == .(nrow(residuos)) * " residuos)"),
     x = "Criterio CRETIB",
     y = "Número de residuos (conteo)"
   ) +
   coord_flip() +
-  ylim(0, max(conteo$n) + 0.5) +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(size = 13, face = "bold", color = "#2c3e50"),
-    axis.title = element_text(face = "bold", size = 10)
-  )
+  tema_publicacion()
 
 # 6. RENDERIZADO
 # ------------------------------------------------------------------------------
@@ -177,8 +202,8 @@ print(p1)
 print(p2)
 
 # 7. EXPORTAR LOS GRÁFICOS ------------------------------------------------
-ggsave("cretib_ph.png", plot = p1, width = 10, height = 6, dpi = 300)
-ggsave("cretib_conteo_criterios.png", plot = p2, width = 10, height = 6, dpi = 300)
+ggsave("cretib_ph.png", plot = p1, width = 10, height = 6, dpi = 300, bg = "white")
+ggsave("cretib_conteo_criterios.png", plot = p2, width = 10, height = 6, dpi = 300, bg = "white")
 
 # 8. INTERPRETACIÓN ---------------------------------------------------------
 # Gráfica 1 (pH): eje x, residuo; eje y, pH (adimensional: el pH es el

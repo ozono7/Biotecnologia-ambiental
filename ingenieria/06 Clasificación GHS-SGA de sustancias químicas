@@ -124,27 +124,46 @@ cat(sprintf("Total de frases H en las 8 sustancias: %d (promedio de %.1f por sus
 
 # 4. PRIMERA PARADA DE LOS RESULTADOS: SUSTANCIAS POR PICTOGRAMA GHS
 # ------------------------------------------------------------------------------
+tema_publicacion <- function(base_size = 12) {
+  theme_classic(base_size = base_size) +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2, hjust = 0.5,
+                                color = "#1A1A1A", margin = margin(b = 4)),
+      plot.subtitle = element_text(size = base_size - 1.5, hjust = 0.5,
+                                   color = "#4A4A4A", margin = margin(b = 10)),
+      plot.title.position = "plot",
+      axis.title = element_text(face = "bold", size = base_size, color = "#1A1A1A"),
+      axis.text = element_text(size = base_size - 1.5, color = "#1A1A1A"),
+      axis.line = element_line(color = "#1A1A1A", linewidth = 0.7),
+      axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.6),
+      panel.grid.major = element_line(color = "gray84", linetype = "dotted", linewidth = 0.45),
+      panel.grid.minor = element_blank(),
+      legend.title = element_text(face = "bold", size = base_size - 1.5, color = "#1A1A1A"),
+      legend.text = element_text(size = base_size - 2, color = "#1A1A1A"),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin = margin(12, 18, 12, 12)
+    )
+}
+
 # El primer gráfico resume el estante completo: qué pictogramas
 # aparecen en las etiquetas que leímos y en cuántas sustancias.
 p1 <- ggplot(conteo_pictogramas, aes(x = reorder(pictograma, n), y = n, fill = pictograma)) +
-  geom_col(width = 0.6, show.legend = FALSE) +
-  geom_text(aes(label = n), hjust = -0.3, fontface = "bold", size = 4) +
-  scale_fill_manual(values = c("Llama" = "#c0392b", "Corrosión" = "#e67e22",
-                               "Peligro para la salud" = "#8e44ad",
-                               "Signo de exclamación" = "#f1c40f",
-                               "Calavera" = "#2c3e50", "Medio ambiente" = "#27ae60")) +
+  geom_col(width = 0.62, color = "#1A1A1A", linewidth = 0.55, show.legend = FALSE) +
+  geom_text(aes(label = n), hjust = -0.35, fontface = "bold", size = 3.8, color = "#1A1A1A") +
+  scale_fill_manual(values = c("Llama" = "#E63946", "Corrosión" = "#FF6B00",
+                               "Peligro para la salud" = "#8E7CC3",
+                               "Signo de exclamación" = "#FFB703",
+                               "Calavera" = "#5E4396", "Medio ambiente" = "#90EE90")) +
+  scale_y_continuous(limits = c(0, max(conteo_pictogramas$n) + 1), expand = expansion(mult = c(0, 0))) +
   labs(
     title = "Pictogramas GHS presentes en las sustancias del laboratorio",
+    subtitle = bquote("Conteo según hojas de datos de seguridad (" * italic(n) == .(nrow(sustancias)) * " sustancias, NOM-018-STPS-2015)"),
     x = "Pictograma GHS",
     y = "Número de sustancias que lo llevan (conteo)"
   ) +
   coord_flip() +
-  ylim(0, max(conteo_pictogramas$n) + 1) +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(size = 13, face = "bold", color = "#2c3e50"),
-    axis.title = element_text(face = "bold", size = 10)
-  )
+  tema_publicacion()
 
 # 5. SEGUIMOS FRASCO POR FRASCO: FRASES H POR SUSTANCIA
 # ------------------------------------------------------------------------------
@@ -154,9 +173,10 @@ sust_ord <- sustancias %>% arrange(desc(n_frases_h))
 sust_ord$sustancia <- factor(sust_ord$sustancia, levels = rev(sust_ord$sustancia))
 
 p2 <- ggplot(sust_ord, aes(x = sustancia, y = n_frases_h, fill = n_frases_h)) +
-  geom_col(width = 0.6) +
-  geom_text(aes(label = n_frases_h), hjust = -0.3, fontface = "bold", size = 4) +
-  scale_fill_gradient(low = "#f1c40f", high = "#c0392b", name = "Frases H") +
+  geom_col(width = 0.62, color = "#1A1A1A", linewidth = 0.55) +
+  geom_text(aes(label = n_frases_h), hjust = -0.35, fontface = "bold", size = 3.8, color = "#1A1A1A") +
+  scale_fill_gradientn(colors = c("#FFB703", "#FF6B00", "#E63946", "#9D0208"), name = "Frases H") +
+  scale_y_continuous(limits = c(0, max(sust_ord$n_frases_h) + 1.2), expand = expansion(mult = c(0, 0))) +
   labs(
     title = "Frases de peligro (H) por sustancia",
     subtitle = "Cada frase H es un peligro distinto reconocido en la hoja de datos de seguridad",
@@ -164,12 +184,7 @@ p2 <- ggplot(sust_ord, aes(x = sustancia, y = n_frases_h, fill = n_frases_h)) +
     y = "Número de frases H (conteo)"
   ) +
   coord_flip() +
-  ylim(0, max(sust_ord$n_frases_h) + 1) +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(size = 13, face = "bold", color = "#2c3e50"),
-    axis.title = element_text(face = "bold", size = 10)
-  )
+  tema_publicacion()
 
 # 6. MIRAMOS LOS DOS RESÚMENES DEL RECORRIDO
 # ------------------------------------------------------------------------------
@@ -177,8 +192,8 @@ print(p1)
 print(p2)
 
 # 7. EXPORTAR LOS GRÁFICOS ------------------------------------------------
-ggsave("ghs_pictogramas.png", plot = p1, width = 10, height = 6, dpi = 300)
-ggsave("ghs_frases_h.png", plot = p2, width = 10, height = 6, dpi = 300)
+ggsave("ghs_pictogramas.png", plot = p1, width = 10, height = 6, dpi = 300, bg = "white")
+ggsave("ghs_frases_h.png", plot = p2, width = 10, height = 6, dpi = 300, bg = "white")
 
 # 8. INTERPRETACIÓN ---------------------------------------------------------
 # Al terminar el recorrido por el estante, los dos gráficos cuentan lo

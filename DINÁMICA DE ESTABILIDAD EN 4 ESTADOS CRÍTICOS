@@ -15,10 +15,7 @@
 # 1. PREPARACIÓN DE ENTORNO
 # ------------------------------------------------------------------------------
 if (!require("pacman")) install.packages("pacman")
-pacman::p_load(ggplot2, dplyr, showtext, patchwork)
-
-font_add_google("Inter", "modern_sans")
-showtext_auto()
+pacman::p_load(ggplot2, dplyr, patchwork)
 
 #La integridad de una cuenca fluvial se analiza a través de cuatro estados 
 #operativos críticos de un sedimentador de 800 m². El sistema debe enfrentar: 
@@ -51,40 +48,58 @@ escenarios <- data.frame(
 
 # 3. FUNCIÓN PARA GENERAR CADA GRÁFICO DE PUNTO DE ESTADO
 # ------------------------------------------------------------------------------
+tema_publicacion <- function(base_size = 10) {
+  theme_classic(base_size = base_size) +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 1.5, hjust = 0.5,
+                                color = "#1A1A1A", margin = margin(b = 2)),
+      plot.subtitle = element_text(size = base_size - 2, hjust = 0.5,
+                                   color = "#4A4A4A", margin = margin(b = 6)),
+      plot.title.position = "plot",
+      axis.title = element_text(face = "bold", size = base_size - 1, color = "#1A1A1A"),
+      axis.text = element_text(size = base_size - 2, color = "#1A1A1A"),
+      axis.line = element_line(color = "#1A1A1A", linewidth = 0.65),
+      axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.55),
+      panel.grid.major = element_line(color = "gray84", linetype = "dotted", linewidth = 0.4),
+      panel.grid.minor = element_blank(),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin = margin(8, 10, 8, 8)
+    )
+}
+
 crear_grafico_spa <- function(datos) {
-  # Cálculos 
+  # Cálculos
   OR  <- datos$Q / A
   u   <- datos$Qr / A
   Gi  <- OR * datos$X
   Gt  <- (datos$Q + datos$Qr) * datos$X / A
   Xu  <- Gt / u
-  
+
   # Curva de flujo gravitatorio específica del escenario
   # El rango llega a 45 kg/m³ para que se vea completo el extremo de la línea
   # de transporte (Xu = 39.9 kg/m³ en el escenario de tormenta).
   df_curva <- data.frame(Xb = seq(0, 45, length.out = 300)) %>%
     mutate(Gs = v0 * exp(-datos$k * Xb) * Xb)
-  
+
   ggplot(df_curva, aes(x = Xb, y = Gs)) +
-    geom_area(fill = "#2980b9", alpha = 0.1) +
-    geom_line(color = "#2c3e50", linewidth = 1) +
-    # Línea de transporte
-    annotate("segment", x = 0, y = Gt, xend = Xu, yend = 0, color = "#e67e22", linewidth = 0.8) +
+    geom_area(fill = "#8E7CC3", alpha = 0.16) +
+    geom_line(color = "#5E4396", linewidth = 1.1) +
     # Línea de desbordamiento
-    geom_abline(intercept = 0, slope = OR, linetype = "dashed", color = "#7f8c8d") +
+    geom_abline(intercept = 0, slope = OR, linetype = "dashed", color = "#4A4A4A", linewidth = 0.7) +
+    # Línea de transporte
+    annotate("segment", x = 0, y = Gt, xend = Xu, yend = 0, color = "#FF6B00", linewidth = 1.0) +
     # Punto de estado
-    annotate("point", x = datos$X, y = Gi, size = 3, shape = 21, fill = "#e74c3c", color = "white") +
+    annotate("point", x = datos$X, y = Gi, size = 3.4, shape = 21, fill = "#E63946", color = "#1A1A1A", stroke = 0.85) +
+    scale_x_continuous(expand = expansion(mult = c(0, 0.03))) +
+    scale_y_continuous(limits = c(0, max(df_curva$Gs, Gt) * 1.1), expand = expansion(mult = c(0, 0))) +
     labs(
       title = paste(datos$ID, "-", datos$Estado),
-      subtitle = sprintf("Q:%s | Qr:%s | X:%.1f | k:%.2f | Gt:%.1f | Xu:%.1f", datos$Q, datos$Qr, datos$X, datos$k, Gt, Xu),
-      x = "Conc (kg/m³)", y = "Flujo (kg/m²·d)"
+      subtitle = sprintf("Q: %s | Qr: %s | X: %.1f | k: %.2f | Gt: %.1f | Xu: %.1f", datos$Q, datos$Qr, datos$X, datos$k, Gt, Xu),
+      x = expression(bold("Concentración (" * italic(X) * ", kg/m"^3 * ")")),
+      y = expression(bold("Flujo (" * italic(G) * ", kg/(m"^2 * "\u00b7d))"))
     ) +
-    theme_minimal(base_family = "modern_sans") +
-    theme(
-      plot.title = element_text(size = 10, face = "bold"),
-      plot.subtitle = element_text(size = 8),
-      axis.title = element_text(size = 7)
-    )
+    tema_publicacion(base_size = 10)
 }
 
 # 4. GENERACIÓN DE LOS 4 OBJETOS
@@ -98,15 +113,19 @@ g4 <- crear_grafico_spa(escenarios[4,])
 # ------------------------------------------------------------------------------
 grafico_final <- (g1 | g2) / (g3 | g4) +
   plot_annotation(
-    title = 'ANÁLISIS TEMPORAL DE PUNTO DE ESTADO',
-    subtitle = 'Evaluación de la resiliencia del sedimentador ante eventos dinámicos',
-    theme = theme(plot.title = element_text(size = 16, face = "bold", hjust = 0.5))
+    title = "ANÁLISIS TEMPORAL DE PUNTO DE ESTADO",
+    subtitle = "Evaluación de la resiliencia del sedimentador ante eventos dinámicos",
+    theme = theme(
+      plot.title = element_text(size = 15, face = "bold", hjust = 0.5, color = "#1A1A1A"),
+      plot.subtitle = element_text(size = 10.5, hjust = 0.5, color = "#4A4A4A"),
+      plot.background = element_rect(fill = "white", color = NA)
+    )
   )
 
 print(grafico_final)
 
 # 6. EXPORTAR EL GRÁFICO ---------------------------------------------------
-ggsave("estabilidad_4_estados.png", plot = grafico_final, width = 12, height = 8, dpi = 300)
+ggsave("estabilidad_4_estados.png", plot = grafico_final, width = 12, height = 8, dpi = 300, bg = "white")
 
 # 7. INTERPRETACIÓN ---------------------------------------------------------
 # Cada panel muestra el análisis de punto de estado de un escenario.
